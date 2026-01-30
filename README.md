@@ -50,3 +50,29 @@ source install/setup.bash
 ros2 launch sensor_fusion_pkg fused_data_test.launch.py 
 ```
 
+## Docker
+### Building the Docker image
+From the `sensor_fusion_pkg` repository root:
+
+```bash
+docker build -t sensor-fusion-jazzy:latest
+```
+
+### Running an interactive shell in the container
+Run an interactive shell in the container
+```bash
+docker run -it --rm sensor-fusion-jazzy:latest
+```
+
+Once you are in the shell, source the workspace and run the ROS 2 node within the container:
+```bash
+source /install/setup.bash
+ros2 run sensor_fusion_pkg fused_data
+```
+or by using the launch script:
+
+```bash
+source /install/setup.bash
+ros2 launch sensor_fusion_pkg fused_data.launch.py
+```
+

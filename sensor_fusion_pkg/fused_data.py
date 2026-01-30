@@ -13,6 +13,23 @@ def stamp_2_sec(stamp):
     ''' Convert ROS 2 time stamp to float seconds '''
     return float(stamp.sec) + float(stamp.nanosec) * 1e-9
 
+def depth_to_vz_meas(depth_curr: float, depth_prev: float, dt: float) -> float:
+    ''' 
+    Convert depth change to vertical velocity measurement (vz)
+
+    Frames
+      depth: positive down
+      vz : positive up (body ENU z is +up)
+    '''
+    if dt <= 0.0:
+        return 0.0
+    return -(depth_curr - depth_prev) / dt
+
+
+
+
+
+
 class FusedDataNode(Node):
     '''
     ROS 2 Node for Sensor Fusion between IMU and Depth Sensor Data using Kalman Filter
@@ -118,7 +135,9 @@ class FusedDataNode(Node):
             self.last_depth_t = t
             return
         
-        dt = t - self.last_depth_t # calculate dt since last depth measurement
+        prev_depth = self.last_depth
+        prev_t = self.last_depth_t
+        dt = t - prev_t # calculate dt since last depth measurement
 
         min_dt = float(self.get_parameter('min_dt').value)
         max_dt = float(self.get_parameter('max_dt').value)
@@ -128,11 +147,13 @@ class FusedDataNode(Node):
             self.last_depth_t = t
             return
         
-        depth_rate = (depth - self.last_depth) / dt # compute vz measurement from change in depth over time
+
+
+        z_rate = depth_to_vz_meas(depth, prev_depth, dt) # compute vz measurement (vz +up ; depth sensor +down)
+
+        # update stored variables
         self.last_depth = depth
         self.last_depth_t = t
-
-        z_rate = -depth_rate # vz measurement (down = positive)
 
         R = float(self.get_parameter('depth_noise_var').value)
 
